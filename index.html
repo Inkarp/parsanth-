@@ -143,6 +143,14 @@ html:not(.motion) .after{position:static}
 .drift{width:calc(100% + 44px);margin:auto -22px 0;height:auto;display:block;padding-top:40px}
 html:not(.motion) .btn.party{display:none}
 
+/* Scroll guide: a progress bar, and a nudge to keep going until the end. */
+.progress{position:fixed;top:0;left:0;right:0;z-index:30;height:3px;background:linear-gradient(90deg,var(--gold-lo),var(--gold) 60%,var(--gold-hi));transform-origin:0 50%;transform:scaleX(var(--scrolled,0));pointer-events:none}
+.nudge{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 18px;border:1px solid rgba(242,193,78,.55);border-radius:999px;background:rgba(6,26,19,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--gold-hi);font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;transform:translateX(-50%);transition:opacity .4s,transform .4s,visibility 0s}
+.nudge b{display:inline-block;font-weight:400}
+.motion .nudge b{animation:bob 1.6s ease-in-out infinite}
+.nudge.hide{opacity:0;visibility:hidden;transform:translate(-50%,18px);transition:opacity .4s,transform .4s,visibility 0s .4s}
+.nudge:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
+
 @media (min-width:900px){
   .stage{gap:16px}
   .gift{width:300px}
@@ -200,7 +208,7 @@ html:not(.motion) .btn.party{display:none}
         <button class="unwrap" id="unwrap" type="button">Unwrap it</button>
         <span class="hint">or just scroll <b>↓</b></span>
       </div>
-      <p class="after">It's from your Secret Santa. Keep scrolling…</p>
+      <p class="after">It's from your Secret Santa. Scroll all the way to the end…</p>
     </div>
   </section>
 
@@ -277,6 +285,9 @@ html:not(.motion) .btn.party{display:none}
     <svg class="drift" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 C40 22 80 30 118 44 C160 60 196 24 240 30 C284 36 312 58 352 46 C372 40 388 34 400 36 V90 H0Z" fill="#fffaf0"/><path d="M0 62 C60 46 110 70 170 60 C230 50 280 74 330 62 C360 56 384 58 400 60 V90 H0Z" fill="#e9f1ee"/></svg>
   </section>
 </main>
+
+<div class="progress" aria-hidden="true"></div>
+<button class="nudge hide" id="nudge" type="button">Keep scrolling to the end <b aria-hidden="true">↓</b></button>
 
 <script>
 {
@@ -499,10 +510,31 @@ html:not(.motion) .btn.party{display:none}
   );
   finaleWatch.observe($("finale"));
 
+  // Scroll guide: fill the progress bar, and show the nudge from the end of
+  // the gift scene until the finale comes into view.
+  const nudge = $("nudge");
+  const finale = $("finale");
+  let guideFrame = 0;
+  const guide = () => {
+    guideFrame = 0;
+    const max = root.scrollHeight - innerHeight;
+    root.style.setProperty("--scrolled", (max > 0 ? clamp(scrollY / max) : 1).toFixed(4));
+    const pastGift = intro.getBoundingClientRect().bottom < innerHeight * 0.98;
+    const atEnd = finale.getBoundingClientRect().top < innerHeight * 0.8;
+    nudge.classList.toggle("hide", !pastGift || atEnd);
+  };
+  const scheduleGuide = () => {
+    if (!guideFrame) guideFrame = requestAnimationFrame(guide);
+  };
+  nudge.addEventListener("click", () => scrollBy({ top: innerHeight * 0.85, behavior: reduce ? "auto" : "smooth" }));
+  addEventListener("scroll", scheduleGuide, { passive: true });
+
   resize();
+  guide();
   addEventListener("resize", () => {
     resize();
     schedule();
+    scheduleGuide();
   });
   if (!reduce) {
     addEventListener("scroll", schedule, { passive: true });
