@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gift tag for Prasanth</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B7%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..900;1,9..144,400..700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d2a24;--muted:#56625c;--pine:#0e3a2c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f3efe6;color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;gap:22px;padding:28px 16px 48px}
+header{max-width:560px;text-align:center}
+h1{margin:0 0 6px;font:700 28px/1.2 Fraunces,Georgia,serif}
+p{margin:0}
+.url{color:var(--muted);overflow-wrap:anywhere}
+.url a{color:var(--pine);font-weight:600}
+.warn{margin-top:12px;padding:10px 14px;border-radius:10px;background:#fdecc8;color:#5a3d00}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+button{min-height:44px;padding:10px 22px;border-radius:999px;border:1.5px solid var(--pine);background:var(--pine);color:#fff;font:600 16px Figtree,system-ui,sans-serif;cursor:pointer}
+button.ghost{background:transparent;color:var(--pine)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid #f2c14e;outline-offset:3px}
+.help{margin-top:14px;color:var(--muted);font-size:14px}
+canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:2/3;filter:drop-shadow(0 14px 28px rgba(0,0,0,.25))}
+@media print{
+  @page{size:A4;margin:15mm}
+  body{display:block;min-height:0;padding:0;background:none}
+  header{display:none}
+  canvas{width:80mm;height:120mm;filter:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gift tag for Prasanth</h1>
+  <p class="url" id="url">Getting the tag ready…</p>
+  <p class="warn" id="warn" hidden></p>
+  <div class="buttons">
+    <button id="download" type="button">Download PNG</button>
+    <button id="print" class="ghost" type="button">Print (8 × 12 cm)</button>
+  </div>
+  <p class="help">Before you wrap the gift, scan the QR code with a phone that is not signed in to Vercel. The page should open straight away.</p>
+</header>
+<canvas id="tag" width="2000" height="3000" role="img" aria-label="Gift tag: Merry Christmas GLK Prasanth, with his photo and a QR code to scan before opening the gift"></canvas>
+
+<script src="qrcode.js"></script>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("tag");
+  const ctx = canvas.getContext("2d");
+  const W = 1000;
+  const H = 1500;
+  const S = canvas.width / W;
+  const TAU = Math.PI * 2;
+  const GOLD = "#f2c14e";
+  const GOLD_HI = "#fff0c4";
+  const GOLD_LO = "#b98a2a";
+  const SNOW = "#fffaf0";
+  const SERIF = "Fraunces, Georgia, 'Times New Roman', serif";
+  const SANS = "Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+  // The address the QR code opens: ?url=https://... if given, otherwise this site's home page.
+  const asWebAddress = (value) => {
+    try {
+      const u = new URL(value);
+      return /^https?:$/.test(u.protocol) ? u.href : "";
+    } catch {
+      return "";
+    }
+  };
+  const given = new URLSearchParams(location.search).get("url");
+  const target = given ? asWebAddress(given) : /^https?:$/.test(location.protocol) ? location.origin + "/" : "";
+
+  const warn = (message) => {
+    $("warn").textContent = message;
+    $("warn").hidden = false;
+  };
+  if (target) {
+    const link = document.createElement("a");
+    link.href = target;
+    link.textContent = target;
+    link.target = "_blank";
+    link.rel = "noopener";
+    $("url").replaceChildren("The QR code opens ", link);
+  } else {
+    $("url").textContent = "The QR code is not made yet.";
+    warn(given
+      ? "That ?url= value is not a web address. Use one that starts with https://"
+      : "Open this page from your live site (for example https://your-project.vercel.app/tag.html) so the QR code points to it.");
+    $("download").disabled = true;
+    $("print").disabled = true;
+  }
+
+  // Tag outline: a rectangle with the two top corners cut off.
+  const CUT = 140;
+  const outline = (d) => {
+    const c = CUT + d * Math.SQRT2;
+    const p = new Path2D();
+    p.moveTo(c - d, d);
+    p.lineTo(W - c + d, d);
+    p.lineTo(W - d, c - d);
+    p.lineTo(W - d, H - d);
+    p.lineTo(d, H - d);
+    p.lineTo(d, c - d);
+    p.closePath();
+    return p;
+  };
+
+  // The pine sprig from the gift page, drawn in both top corners.
+  const SPRIG = [
+    ["#5a3b22", 5, "M4 18 C70 26 128 52 196 118"],
+    ["#2f7a4f", 3.2, "M30 22 l-8 -20 M30 22 l6 -21 M52 26 l-6 -21 M52 26 l10 -18 M74 32 l-4 -22 M74 32 l13 -16 M96 41 l-1 -22 M96 41 l15 -14 M118 53 l2 -21 M118 53 l17 -11 M140 67 l5 -20 M140 67 l18 -8 M160 82 l7 -18 M160 82 l18 -4 M178 99 l9 -16 M178 99 l17 0"],
+    ["#24603e", 3.2, "M30 22 l-14 12 M52 26 l-12 16 M74 32 l-9 19 M96 41 l-6 20 M118 53 l-3 21 M140 67 l0 20 M160 82 l3 19 M178 99 l5 17"],
+  ];
+  const BERRIES = [[104, 70, 7, "#c8102e"], [116, 78, 6, "#e2213a"], [100, 83, 6, "#a80c22"]];
+  const sprig = (mirror) => {
+    ctx.save();
+    if (mirror) {
+      ctx.translate(W, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.translate(-4, 96);
+    ctx.rotate((10 * Math.PI) / 180);
+    ctx.scale(1.1, 1.1);
+    ctx.lineCap = "round";
+    for (const [colour, width, d] of SPRIG) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.stroke(new Path2D(d));
+    }
+    for (const [x, y, r, colour] of BERRIES) {
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(102, 67, 2, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const roundRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  // Centred text, shrunk if it would run past the borders.
+  const text = (str, style, size, family, colour, y, max = 860) => {
+    ctx.font = `${style} ${size}px ${family}`;
+    while (ctx.measureText(str).width > max && size > 10) {
+      size -= 2;
+      ctx.font = `${style} ${size}px ${family}`;
+    }
+    ctx.fillStyle = colour;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(str, W / 2, y);
+  };
+
+  const goldGradient = (x0, y0, x1, y1) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, GOLD_HI);
+    g.addColorStop(0.45, GOLD);
+    g.addColorStop(1, GOLD_LO);
+    return g;
+  };
+
+  // His photo in a gold ring, with a sprig of holly.
+  const PX = 500;
+  const PY = 290;
+  const PR = 116;
+  const drawPhoto = (photo) => {
+    const glow = ctx.createRadialGradient(PX, PY, PR * 0.8, PX, PY, PR * 1.9);
+    glow.addColorStop(0, "rgba(242,193,78,.30)");
+    glow.addColorStop(1, "rgba(242,193,78,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(PX - PR * 2, PY - PR * 2, PR * 4, PR * 4);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(PX, PY, PR, 0, TAU);
+    ctx.clip();
+    if (photo) {
+      // Square crop around his head and shoulders (the photo is 474 × 588).
+      ctx.drawImage(photo, 37, 22, 400, 400, PX - PR, PY - PR, PR * 2, PR * 2);
+    } else {
+      const red = ctx.createRadialGradient(PX, PY - 20, 10, PX, PY, PR);
+      red.addColorStop(0, "#e2213a");
+      red.addColorStop(1, "#8a0a1d");
+      ctx.fillStyle = red;
+      ctx.fillRect(PX - PR, PY - PR, PR * 2, PR * 2);
+      text("GLK", "800", 72, SERIF, GOLD_HI, PY + 26);
+    }
+    ctx.restore();
+
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = goldGradient(PX - PR, PY - PR, PX + PR, PY + PR);
+    ctx.beginPath();
+    ctx.arc(PX, PY, PR + 4, 0, TAU);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(242,193,78,.55)";
+    ctx.beginPath();
+    ctx.arc(PX, PY, PR + 20, 0, TAU);
+    ctx.stroke();
+
+    const hx = PX + (PR + 6) * Math.cos(0.72);
+    const hy = PY + (PR + 6) * Math.sin(0.72);
+    for (const [dx, dy, rot, colour] of [[-14, 4, -0.5, "#2f7a4f"], [16, -6, 0.9, "#3f9a63"], [2, 16, 2.1, "#24603e"]]) {
+      ctx.save();
+      ctx.translate(hx + dx, hy + dy);
+      ctx.rotate(rot);
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 24, 10, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const [dx, dy, r, colour] of [[0, 0, 9, "#c8102e"], [13, 7, 8, "#e2213a"], [-4, 13, 7, "#a80c22"]]) {
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      ctx.arc(hx + dx, hy + dy, r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,255,255,.6)";
+    ctx.beginPath();
+    ctx.arc(hx - 3, hy - 3, 2.4, 0, TAU);
+    ctx.fill();
+  };
+
+  const QR_BOX = 460;
+  const QR_Y = 642;
+  const drawQR = () => {
+    const x = (W - QR_BOX) / 2;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.35)";
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = "#fff";
+    roundRect(x, QR_Y, QR_BOX, QR_BOX, 30);
+    ctx.fill();
+    ctx.restore();
+
+    if (!target) {
+      text("Open on your live site", "600", 30, SANS, "#56625c", QR_Y + QR_BOX / 2 - 6, QR_BOX - 60);
+      text("to make the QR code", "400", 26, SANS, "#56625c", QR_Y + QR_BOX / 2 + 32, QR_BOX - 60);
+      return;
+    }
+    const qr = qrcode(0, "M");
+    qr.addData(target);
+    qr.make();
+    const n = qr.getModuleCount();
+    const m = Math.floor((QR_BOX - 64) / n);
+    const size = m * n;
+    const ox = Math.round(x + (QR_BOX - size) / 2);
+    const oy = Math.round(QR_Y + (QR_BOX - size) / 2);
+    ctx.fillStyle = "#0b2a1f";
+    for (let r = 0; r < n; r += 1) {
+      for (let c = 0; c < n; c += 1) {
+        if (qr.isDark(r, c)) ctx.fillRect(ox + c * m, oy + r * m, m, m);
+      }
+    }
+  };
+
+  const draw = (photo) => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+
+    ctx.save();
+    ctx.clip(outline(0));
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#155a42");
+    bg.addColorStop(0.55, "#0e3a2c");
+    bg.addColorStop(1, "#0a2a20");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    const light = ctx.createRadialGradient(W / 2, 360, 40, W / 2, 360, 760);
+    light.addColorStop(0, "rgba(255,240,196,.10)");
+    light.addColorStop(1, "rgba(255,240,196,0)");
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, W, H);
+
+    // Snow dots
+    ctx.fillStyle = "rgba(255,250,240,.10)";
+    for (let y = 24, row = 0; y < H; y += 46, row += 1) {
+      for (let x = row % 2 ? 46 : 23; x < W; x += 46) {
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // Gold borders
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 4;
+    ctx.stroke(outline(30));
+    ctx.strokeStyle = "rgba(242,193,78,.55)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke(outline(46));
+
+    sprig(false);
+    sprig(true);
+    drawPhoto(photo);
+
+    text("Merry Christmas", "italic 600", 64, SERIF, GOLD, 494);
+    text("GLK Prasanth", "800", 100, SERIF, SNOW, 602);
+    drawQR();
+    text("Scan me before you open the gift", "700", 40, SANS, SNOW, 1174);
+    text("Point your phone camera here. Santa left a", "400", 29, SANS, "rgba(255,250,240,.75)", 1225);
+    text("message for you first.", "400", 29, SANS, "rgba(255,250,240,.75)", 1267);
+    text("From: your Secret Santa", "italic 600", 42, SERIF, GOLD_HI, 1376);
+    ctx.restore();
+
+    // Gold eyelet, with the hole punched through.
+    ctx.fillStyle = goldGradient(470, 66, 530, 126);
+    ctx.beginPath();
+    ctx.arc(W / 2, 96, 30, 0, TAU);
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(W / 2, 96, 19, 0, TAU);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  };
+
+  const photo = new Image();
+  photo.src = "prasanth.jpg";
+  const photoReady = photo.decode().then(() => photo, () => null);
+  const fontsReady = Promise.all(
+    ["italic 600 64px Fraunces", "800 100px Fraunces", "700 40px Figtree", "400 29px Figtree"].map((f) => document.fonts.load(f))
+  ).catch(() => {});
+  await Promise.race([fontsReady, new Promise((done) => setTimeout(done, 4000))]);
+  const loaded = await photoReady;
+  draw(loaded);
+  document.fonts.ready.then(() => draw(loaded));
+
+  $("print").addEventListener("click", () => print());
+  $("download").addEventListener("click", () => {
+    try {
+      canvas.toBlob((blob) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "gift-tag-prasanth.png";
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }, "image/png");
+    } catch {
+      warn("Download works once this page is opened from the live site. You can still print it.");
+    }
+  });
+})();
+</script>
+</body>
+</html>
