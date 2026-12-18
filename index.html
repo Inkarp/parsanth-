@@ -490,14 +490,49 @@ html:not(.motion) .btn.party{display:none}
     if (!frame) frame = requestAnimationFrame(update);
   };
 
-  $("unwrap").addEventListener("click", () => {
-    if (reduce) {
-      intro.style.setProperty("--open", "1");
-      intro.classList.add("opened");
-      return;
+  // Unwrap: open the gift, pause on it, then glide on to the greeting and photo.
+  // Any touch, wheel, click or key press during the glide hands control back to him.
+  let tour = 0;
+  const handBack = () => {
+    tour += 1;
+  };
+  for (const type of ["wheel", "touchstart", "mousedown", "keydown"]) addEventListener(type, handBack, { passive: true });
+  const wait = (ms, id) => new Promise((ok, stop) => setTimeout(() => (id === tour ? ok() : stop()), ms));
+  const glideTo = (top, ms, id) =>
+    new Promise((ok, stop) => {
+      const from = scrollY;
+      const t0 = performance.now();
+      const step = (now) => {
+        if (id !== tour) return stop();
+        const t = Math.min(1, (now - t0) / ms);
+        scrollTo(0, from + (top - from) * ease(t));
+        if (t < 1) requestAnimationFrame(step);
+        else ok();
+      };
+      requestAnimationFrame(step);
+    });
+  // Page position at which a scene has played the given share of its scroll.
+  const spot = (el, share) => {
+    const r = el.getBoundingClientRect();
+    return scrollY + r.top + Math.max(0, r.height - innerHeight) * share;
+  };
+  $("unwrap").addEventListener("click", async () => {
+    tour += 1;
+    const id = tour;
+    try {
+      if (reduce) {
+        intro.style.setProperty("--open", "1");
+        intro.classList.add("opened");
+        await wait(1600, id);
+        scrollTo(0, spot(reveal, 0));
+        return;
+      }
+      await glideTo(spot(intro, 0.6), 1100, id);
+      await wait(1500, id);
+      await glideTo(spot(reveal, 0.8), 3400, id);
+    } catch {
+      // He scrolled or tapped, so he is driving now.
     }
-    const r = intro.getBoundingClientRect();
-    scrollTo({ top: scrollY + r.top + (r.height - innerHeight) * 0.6, behavior: "smooth" });
   });
   $("party").addEventListener("click", celebrate);
   $("again").addEventListener("click", () => scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }));
